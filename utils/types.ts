@@ -58,3 +58,11 @@ export interface ApiMessageResponse {
   responseCode: number;
   message: string;
 }
+
+/** One row of the cart table, with prices already converted to numbers. */
+export interface CartRow {
+  name: string;
+  price: number;
+  quantity: number;
+  total: number;
+}

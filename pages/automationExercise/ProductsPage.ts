@@ -17,13 +17,9 @@ export class ProductsPage extends BaseShopPage {
   readonly continueShoppingButton = this.cartModal.getByRole('button', { name: 'Continue Shopping' });
   readonly viewCartLink = this.cartModal.getByRole('link', { name: 'View Cart' });
 
-  /** Opens /products and waits for the product grid to be loaded. */
+    /** Opens /products and waits for the product grid (the /products page response). */
   async goto(): Promise<void> {
-    const productGridLoaded = this.page.waitForResponse(
-      (response) => new URL(response.url()).pathname === '/products' && response.ok(),
-    );
-    await this.page.goto(this.path);
-    await productGridLoaded;
+    await this.loadPage(() => this.page.goto(this.path), /^\/products$/);
     await this.assertOnPage();
   }
 
@@ -44,6 +40,14 @@ export class ProductsPage extends BaseShopPage {
     };
   }
 
+  /** Names of all product cards currently shown in the grid. */
+  async getProductNames(): Promise<string[]> {
+    await expect(this.productNames.first()).toBeVisible();
+    const names = await this.productNames.allInnerTexts();
+    return names.map((name) => name.trim());
+  }
+
+
   /** Hovers over a product card and clicks Add to cart in the overlay. */
   async addProductToCart(index: number): Promise<void> {
     const card = this.productCard(index);
@@ -57,9 +61,8 @@ export class ProductsPage extends BaseShopPage {
     await expect(this.cartModal).toBeHidden();
   }
 
-  async viewCart(): Promise<void> {
-    await this.viewCartLink.click();
-    await this.page.waitForURL('**/view_cart');
+    async viewCart(): Promise<void> {
+    await this.loadPage(() => this.viewCartLink.click(), /^\/view_cart$/);
   }
 
   async search(keyword: string): Promise<void> {
@@ -68,8 +71,9 @@ export class ProductsPage extends BaseShopPage {
     await expect(this.searchedProductsHeading).toBeVisible();
   }
 
-  async openProductDetails(index: number): Promise<void> {
-    await this.productCard(index).getByRole('link', { name: 'View Product' }).click();
-    await this.page.waitForURL('**/product_details/**');
-  }
-}
+    async openProductDetails(index: number): Promise<void> {
+    await this.loadPage(
+      () => this.productCard(index).getByRole('link', { name: 'View Product' }).click(),
+      /^\/product_details\/\d+$/,
+    );
+  }}

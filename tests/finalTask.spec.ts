@@ -1,5 +1,10 @@
 import * as allure from 'allure-js-commons';
 import { test, expect } from '../fixtures/baseTest';
+import { ShopHomePage } from '../pages/automationExercise/ShopHomePage';
+import { ProductsPage } from '../pages/automationExercise/ProductsPage';
+import { ProductDetailPage } from '../pages/automationExercise/ProductDetailPage';
+import { CartPage } from '../pages/automationExercise/CartPage';
+import { generateUser } from '../utils/testData';
 
 test.describe('Products API', () => {
   test('TC-SHOP-006: GET /api/productsList returns a valid product list', async ({ shopApi }) => {
@@ -73,5 +78,142 @@ test.describe('Products API', () => {
     expect(body.message).toBeTruthy();
     expect(body.message).toContain('search_product');
     expect(body.products).toBeUndefined();
+  });
+});
+
+test.describe('Product search', () => {
+  test('TC-SHOP-002: keyword search returns only matching products', async ({ page, shopApi }) => {
+    await allure.epic('Shopping');
+    await allure.feature('Product Search');
+    await allure.story('Keyword search');
+    await allure.severity('normal');
+    await allure.description(
+      'Spec deviation: the site search matches the keyword against the product name OR its category. ' +
+        'Product cards do not display the category, so it is looked up via /api/productsList.',
+    );
+
+    const keyword = 'dress';
+    const productsPage = new ProductsPage(page);
+
+    await productsPage.goto();
+    await productsPage.search(keyword);
+
+    const names = await productsPage.getProductNames();
+    expect(names.length, 'at least one product is found').toBeGreaterThan(0);
+
+    const { products = [] } = await shopApi.getProducts();
+    const categoryByName = new Map(products.map((p) => [p.name, p.category.category]));
+    const containsKeyword = (text: string) => text.toLowerCase().includes(keyword);
+
+    const nonMatching = names
+      .filter((name) => !containsKeyword(name) && !containsKeyword(categoryByName.get(name) ?? ''))
+      .map((name) => `${name} [category: ${categoryByName.get(name) ?? 'unknown'}]`);
+
+    expect(nonMatching, `products matching "${keyword}" in neither name nor category`).toEqual([]);
+  });
+});
+
+test.describe('Cart', () => {
+  test('TC-SHOP-003: adding multiple products updates the item count', async ({ page }) => {
+    await allure.epic('Shopping');
+    await allure.feature('Cart');
+    await allure.story('Add multiple products');
+    await allure.severity('normal');
+
+    const productsPage = new ProductsPage(page);
+    const cartPage = new CartPage(page);
+
+    await productsPage.goto();
+    const first = await productsPage.getProductInfo(0);
+    const second = await productsPage.getProductInfo(1);
+
+    await productsPage.addProductToCart(0);
+    await productsPage.continueShopping();
+    await productsPage.addProductToCart(1);
+    await productsPage.viewCart();
+
+    await cartPage.assertOnPage();
+    await expect(cartPage.productRows).toHaveCount(2);
+
+    const rows = await cartPage.getRows();
+    expect(rows).toEqual(
+      expect.arrayContaining([
+        { name: first.name, price: first.price, quantity: 1, total: first.price },
+        { name: second.name, price: second.price, quantity: 1, total: second.price },
+      ]),
+    );
+    expect(await cartPage.calculateCartTotal()).toBe(first.price + second.price);
+  });
+
+  test('TC-SHOP-004: removing a product updates the cart', async ({ page }) => {
+    await allure.epic('Shopping');
+    await allure.feature('Cart');
+    await allure.story('Remove product');
+    await allure.severity('normal');
+
+    const productsPage = new ProductsPage(page);
+    const cartPage = new CartPage(page);
+
+    // Precondition: seed two products via the UI
+    await productsPage.goto();
+    const first = await productsPage.getProductInfo(0);
+    const second = await productsPage.getProductInfo(1);
+    await productsPage.addProductToCart(0);
+    await productsPage.continueShopping();
+    await productsPage.addProductToCart(1);
+    await productsPage.continueShopping();
+
+    await cartPage.goto();
+    await expect(cartPage.productRows).toHaveCount(2);
+
+    const pageErrors: Error[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error));
+
+    // Delete the first product: the row disappears and the total is recalculated
+    await cartPage.deleteProduct(first.name);
+    await cartPage.assertProductRemoved(first.name);
+    await expect.poll(() => cartPage.calculateCartTotal()).toBe(second.price);
+
+    // Delete the last product: the cart becomes empty
+    await cartPage.deleteProduct(second.name);
+    await cartPage.assertProductRemoved(second.name);
+    await cartPage.assertCartEmpty();
+
+    await expect(page).toHaveURL(/\/view_cart/);
+    expect(pageErrors, 'no JavaScript errors on the page').toEqual([]);
+  });
+});
+
+test.describe('Product detail', () => {
+  test('TC-SHOP-005: product information page shows correct data', async ({ page }) => {
+    await allure.epic('Shopping');
+    await allure.feature('Product Detail');
+    await allure.story('View product info');
+    await allure.severity('minor');
+
+    const productsPage = new ProductsPage(page);
+    const productDetailPage = new ProductDetailPage(page);
+
+    await productsPage.goto();
+    await productsPage.openProductDetails(0);
+
+    await productDetailPage.assertOnPage();
+    await productDetailPage.assertProductInfoComplete();
+  });
+});
+
+test.describe('Newsletter', () => {
+  test('TC-SHOP-009: subscribing from the footer shows a success message', async ({ page }) => {
+    await allure.epic('Marketing');
+    await allure.feature('Newsletter');
+    await allure.story('Footer subscription');
+    await allure.severity('minor');
+
+    const homePage = new ShopHomePage(page);
+    const { email } = generateUser();
+
+    await homePage.goto();
+    await homePage.subscribe(email);
+    await homePage.assertSubscribed();
   });
 });

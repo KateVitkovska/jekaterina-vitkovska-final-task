@@ -24,9 +24,8 @@ export class ShopHomePage extends BaseShopPage {
     await expect(this.navHome).toBeVisible();
   }
 
-  async openSignupLogin(): Promise<void> {
-    await this.navSignupLogin.click();
-    await this.page.waitForURL('**/login');
+    async openSignupLogin(): Promise<void> {
+    await this.loadPage(() => this.navSignupLogin.click(), /^\/login$/);
   }
 
   async subscribe(email: string): Promise<void> {

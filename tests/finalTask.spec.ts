@@ -1,10 +1,17 @@
 import * as allure from 'allure-js-commons';
-import { test, expect } from '../fixtures/baseTest';
+import { test, expect } from '../fixtures/authenticatedShopPage';
 import { ShopHomePage } from '../pages/automationExercise/ShopHomePage';
 import { ProductsPage } from '../pages/automationExercise/ProductsPage';
 import { ProductDetailPage } from '../pages/automationExercise/ProductDetailPage';
 import { CartPage } from '../pages/automationExercise/CartPage';
 import { generateUser } from '../utils/testData';
+import { SignupLoginPage } from '../pages/automationExercise/SignupLoginPage';
+import { AccountCreationPage } from '../pages/automationExercise/AccountCreationPage';
+import { CheckoutPage } from '../pages/automationExercise/CheckoutPage';
+import { PaymentPage } from '../pages/automationExercise/PaymentPage';
+import { PaymentConfirmationPage } from '../pages/automationExercise/PaymentConfirmationPage';
+import { generateCard } from '../utils/testData';
+import type { ShopUser } from '../utils/types';
 
 test.describe('Products API', () => {
   test('TC-SHOP-006: GET /api/productsList returns a valid product list', async ({ shopApi }) => {
@@ -215,5 +222,103 @@ test.describe('Newsletter', () => {
     await homePage.goto();
     await homePage.subscribe(email);
     await homePage.assertSubscribed();
+  });
+});
+
+test.describe('Checkout', () => {
+  let registeredUser: ShopUser | undefined;
+
+  test.afterEach(async ({ shopApi }) => {
+    if (registeredUser && (await shopApi.verifyLogin(registeredUser.email, registeredUser.password))) {
+      await shopApi.deleteAccount(registeredUser.email, registeredUser.password);
+    }
+    registeredUser = undefined;
+  });
+
+  test('TC-SHOP-001: full shopping flow (register -> browse -> checkout)', async ({ page }) => {
+    await allure.epic('Shopping');
+    await allure.feature('Checkout');
+    await allure.story('Full E2E flow');
+    await allure.severity('critical');
+        await allure.description(
+      'Spec deviation: the confirmation page does not display an order ID. ' +
+        'The number in the /payment_done/<n> URL is the order total, so the test verifies it ' +
+        'equals the price of the purchased product, plus the "Download Invoice" link.',
+    );
+    test.info().annotations.push({
+      type: 'spec deviation',
+      description: 'No order ID on the confirmation page; URL number is the order total',
+    });
+    test.slow();
+
+    const user = generateUser();
+    registeredUser = user;
+
+    const homePage = new ShopHomePage(page);
+    const signupLoginPage = new SignupLoginPage(page);
+    const accountCreationPage = new AccountCreationPage(page);
+    const productsPage = new ProductsPage(page);
+    const cartPage = new CartPage(page);
+    const checkoutPage = new CheckoutPage(page);
+    const paymentPage = new PaymentPage(page);
+    const confirmationPage = new PaymentConfirmationPage(page);
+
+    // 1-3. Home -> Signup / Login -> New User Signup
+    await homePage.goto();
+    await homePage.openSignupLogin();
+    await signupLoginPage.assertOnPage();
+    await signupLoginPage.startSignup(user.name, user.email);
+
+    // 4-6. Account creation form -> Account Created! -> Continue -> logged in
+    await accountCreationPage.assertOnPage();
+    await accountCreationPage.createAccount(user);
+    await accountCreationPage.assertAccountCreated();
+    await accountCreationPage.continue();
+    await homePage.assertLoggedInAs(user.name);
+
+    // 7-9. Products -> add first product -> View Cart
+    await productsPage.goto();
+    const product = await productsPage.getProductInfo(0);
+    await productsPage.addProductToCart(0);
+    await productsPage.viewCart();
+
+    // 10. Cart -> Proceed To Checkout
+    await cartPage.assertOnPage();
+    await expect(cartPage.productRows).toHaveCount(1);
+    await cartPage.proceedToCheckout();
+
+    // 11. Delivery address matches registration data -> Place Order
+    await checkoutPage.assertOnPage();
+    await checkoutPage.assertDeliveryAddress(user);
+    await checkoutPage.placeOrder();
+
+    // 12. Card details -> Pay and Confirm Order
+    await paymentPage.assertOnPage();
+    await paymentPage.payWith(generateCard(user.name));
+
+    // Expected result
+    await confirmationPage.assertOrderPlaced();
+    await expect(page).toHaveURL(/\/payment_done\//);
+        expect(confirmationPage.getAmountFromUrl(), 'order total in the confirmation URL').toBe(product.price);
+  });
+});
+
+test.describe('Session', () => {
+  test('TC-SHOP-010: authenticated user is redirected away from the login page', async ({
+    authenticatedShopPage,
+    shopUser,
+  }) => {
+    await allure.epic('Auth');
+    await allure.feature('Session');
+    await allure.story('Redirect logged-in user');
+    await allure.severity('minor');
+
+    const homePage = new ShopHomePage(authenticatedShopPage);
+
+    await authenticatedShopPage.goto('/login');
+    await authenticatedShopPage.waitForURL((url) => url.pathname === '/', { timeout: 10_000 });
+
+    await expect(authenticatedShopPage).toHaveURL('/');
+    await homePage.assertLoggedInAs(shopUser.name);
   });
 });

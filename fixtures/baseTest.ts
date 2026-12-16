@@ -1,4 +1,5 @@
 import { test as base, expect } from '@playwright/test';
+import { ShopApiClient } from '../utils/shopApiClient';
 
 /**
  * Ad, tracking and consent-popup domains used by automationexercise.com.
@@ -8,10 +9,18 @@ import { test as base, expect } from '@playwright/test';
 const AD_DOMAINS =
   /googlesyndication|doubleclick|googleadservices|google-analytics|googletagmanager|fundingchoicesmessages|adservice\.google|pagead2|googletagservices/;
 
-export const test = base.extend({
+type ShopFixtures = {
+  shopApi: ShopApiClient;
+};
+
+export const test = base.extend<ShopFixtures>({
   context: async ({ context }, use) => {
     await context.route(AD_DOMAINS, (route) => route.abort());
     await use(context);
+  },
+
+  shopApi: async ({ request }, use) => {
+    await use(new ShopApiClient(request));
   },
 });
 

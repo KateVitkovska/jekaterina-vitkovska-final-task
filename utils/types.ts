@@ -52,3 +52,9 @@ export interface ProductsResponse {
   products?: Product[];
   message?: string;
 }
+
+/** Response body of endpoints that only return a status message. */
+export interface ApiMessageResponse {
+  responseCode: number;
+  message: string;
+}

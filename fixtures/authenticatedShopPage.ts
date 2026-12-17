@@ -18,7 +18,8 @@ export const test = base.extend<AuthFixtures>({
     await use(generateUser());
   },
 
-  authenticatedShopPage: async ({ page, shopUser, shopApi }, use) => {
+    authenticatedShopPage: async ({ page, shopUser, shopApi }, use) => {
+    let testFailedEarlier = false;
     try {
       // Setup: register the user through the full UI signup flow
       const homePage = new ShopHomePage(page);
@@ -35,10 +36,18 @@ export const test = base.extend<AuthFixtures>({
 
       // The test runs here
       await use(page);
+    } catch (error) {
+      testFailedEarlier = true;
+      throw error;
     } finally {
       // Teardown, after each test: delete the account via DELETE /api/deleteAccount
-      if (await shopApi.verifyLogin(shopUser.email, shopUser.password)) {
-        await shopApi.deleteAccount(shopUser.email, shopUser.password);
+      try {
+        if (await shopApi.verifyLogin(shopUser.email, shopUser.password)) {
+          await shopApi.deleteAccount(shopUser.email, shopUser.password);
+        }
+      } catch (cleanupError) {
+        if (!testFailedEarlier) throw cleanupError;
+        console.warn(`Cleanup for ${shopUser.email} failed after an earlier error:`, cleanupError);
       }
     }
   },

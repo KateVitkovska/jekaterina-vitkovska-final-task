@@ -14,7 +14,7 @@ import { generateCard } from '../utils/testData';
 import type { ShopUser } from '../utils/types';
 
 test.describe('Products API', () => {
-  test('TC-SHOP-006: GET /api/productsList returns a valid product list', async ({ shopApi }) => {
+  test('TC-SHOP-006: GET /api/productsList returns a valid product list', { tag: ['@api', '@smoke'] }, async ({ shopApi }) => {
     await allure.epic('API');
     await allure.feature('Products API');
     await allure.story('List all products');
@@ -43,7 +43,7 @@ test.describe('Products API', () => {
     expect(new Set(ids).size, 'all product ids are unique').toBe(ids.length);
   });
 
-    test('TC-SHOP-007: POST /api/searchProduct returns matching results', async ({ shopApi }) => {
+    test('TC-SHOP-007: POST /api/searchProduct returns matching results', { tag: '@api' }, async ({ shopApi }) => {
     await allure.epic('API');
     await allure.feature('Products API');
     await allure.story('Search products');
@@ -73,7 +73,7 @@ test.describe('Products API', () => {
     expect(nonMatching, `products matching "${keyword}" in neither name nor category`).toEqual([]);
   });
 
-  test('TC-SHOP-008: POST /api/searchProduct without parameter returns 400', async ({ shopApi }) => {
+  test('TC-SHOP-008: POST /api/searchProduct without parameter returns 400', { tag: '@api' }, async ({ shopApi }) => {
     await allure.epic('API');
     await allure.feature('Products API');
     await allure.story('Missing parameter');
@@ -89,7 +89,7 @@ test.describe('Products API', () => {
 });
 
 test.describe('Product search', () => {
-  test('TC-SHOP-002: keyword search returns only matching products', async ({ page, shopApi }) => {
+  test('TC-SHOP-002: keyword search returns only matching products', { tag: '@ui' }, async ({ page, shopApi }) => {
     await allure.epic('Shopping');
     await allure.feature('Product Search');
     await allure.story('Keyword search');
@@ -121,7 +121,7 @@ test.describe('Product search', () => {
 });
 
 test.describe('Cart', () => {
-  test('TC-SHOP-003: adding multiple products updates the item count', async ({ page }) => {
+  test('TC-SHOP-003: adding multiple products updates the item count', { tag: '@ui' }, async ({ page }) => {
     await allure.epic('Shopping');
     await allure.feature('Cart');
     await allure.story('Add multiple products');
@@ -152,7 +152,7 @@ test.describe('Cart', () => {
     expect(await cartPage.calculateCartTotal()).toBe(first.price + second.price);
   });
 
-  test('TC-SHOP-004: removing a product updates the cart', async ({ page }) => {
+  test('TC-SHOP-004: removing a product updates the cart', { tag: '@ui' }, async ({ page }) => {
     await allure.epic('Shopping');
     await allure.feature('Cart');
     await allure.story('Remove product');
@@ -192,7 +192,7 @@ test.describe('Cart', () => {
 });
 
 test.describe('Product detail', () => {
-  test('TC-SHOP-005: product information page shows correct data', async ({ page }) => {
+  test('TC-SHOP-005: product information page shows correct data', { tag: '@ui' }, async ({ page }) => {
     await allure.epic('Shopping');
     await allure.feature('Product Detail');
     await allure.story('View product info');
@@ -210,7 +210,7 @@ test.describe('Product detail', () => {
 });
 
 test.describe('Newsletter', () => {
-  test('TC-SHOP-009: subscribing from the footer shows a success message', async ({ page }) => {
+  test('TC-SHOP-009: subscribing from the footer shows a success message', { tag: '@ui' }, async ({ page }) => {
     await allure.epic('Marketing');
     await allure.feature('Newsletter');
     await allure.story('Footer subscription');
@@ -235,7 +235,7 @@ test.describe('Checkout', () => {
     registeredUser = undefined;
   });
 
-  test('TC-SHOP-001: full shopping flow (register -> browse -> checkout)', async ({ page }) => {
+  test('TC-SHOP-001: full shopping flow (register -> browse -> checkout)', { tag: ['@ui', '@smoke'] }, async ({ page }) => {
     await allure.epic('Shopping');
     await allure.feature('Checkout');
     await allure.story('Full E2E flow');
@@ -304,7 +304,7 @@ test.describe('Checkout', () => {
 });
 
 test.describe('Session', () => {
-  test('TC-SHOP-010: authenticated user is redirected away from the login page', async ({
+  test('TC-SHOP-010: authenticated user is redirected away from the login page', { tag: '@ui' }, async ({
     authenticatedShopPage,
     shopUser,
   }) => {

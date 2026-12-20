@@ -3,7 +3,16 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    "test": "playwright test",
+    "test:ae": "playwright test --project=automation-exercise",
+    "allure:clean": "rm -rf allure-results allure-report",
+    "allure:generate": "allure generate allure-results",
+    "allure:open": "allure open allure-report",
+    "test:api": "playwright test --grep @api",
+    "test:ui": "playwright test --grep @ui",
+    "test:smoke": "playwright test --grep @smoke"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/KateVitkovska/jekaterina-vitkovska-final-task.git"
@@ -22,12 +31,5 @@
     "allure": "^3.34.1",
     "allure-js-commons": "^3.16.0",
     "allure-playwright": "^3.16.0"
-  },
-    "scripts": {
-    "test": "playwright test",
-    "test:ae": "playwright test --project=automation-exercise",
-    "allure:clean": "rm -rf allure-results allure-report",
-    "allure:generate": "allure generate allure-results",
-    "allure:open": "allure open allure-report"
   }
 }
